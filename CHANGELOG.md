@@ -6,6 +6,7 @@ All notable changes to dsh-palate.
 
 ### Security
 
+- Enforce the exact listener authority in the panel request fence: Host port must match the real socket localPort, Origin scheme must match the HTTP/HTTPS listener, only same-origin/none Fetch-Metadata is accepted, and Host userinfo/path/query/hash is rejected. Added real-socket regressions.
 - Fence every `/palate/*` route with the DSH Host / Origin / Sec-Fetch-Site contract. A loopback socket alone no longer lets a cross-site page or a DNS-rebinding host read the local taste corpus; same-origin panel requests and local non-browser clients still work.
 
 ### Fixed

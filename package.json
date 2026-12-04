@@ -30,7 +30,7 @@
   "scripts": {
     "build": "node build.mjs",
     "demo": "node build.mjs && node demo/first-run.mjs",
-    "test": "node build.mjs && node tests/smoke.mjs && node tests/plugin-contract.mjs && node tests/client-contract.mjs && node tests/security.mjs && node demo/first-run.mjs"
+    "test": "node build.mjs && node tests/smoke.mjs && node tests/plugin-contract.mjs && node tests/client-contract.mjs && node tests/security.mjs && node tests/socket-fence.mjs && node demo/first-run.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

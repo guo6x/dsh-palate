@@ -73,7 +73,7 @@ async function call(headers) {
   request.method = 'GET'
   request.url = '/palate/stats'
   request.headers = headers
-  request.socket = { remoteAddress: '127.0.0.1' }
+  request.socket = { remoteAddress: '127.0.0.1', localPort: 3080 }
   const response = makeResponse()
   await registeredRoute.handler(request, response)
   return response.result
@@ -97,6 +97,21 @@ try {
 
   const opaque = await call({ host: '127.0.0.1:3080', origin: 'null' })
   check('rejects an opaque Origin', opaque.status === 403, String(opaque.status))
+
+  const wrongPort = await call({ host: '127.0.0.1:1', origin: 'http://127.0.0.1:1' })
+  check('rejects a Host for a different listener port', wrongPort.status === 403, String(wrongPort.status))
+
+  const wrongScheme = await call({ host: '127.0.0.1:3080', origin: 'https://127.0.0.1:3080' })
+  check('rejects an Origin with a different scheme', wrongScheme.status === 403, String(wrongScheme.status))
+
+  const sameSite = await call({ host: '127.0.0.1:3080', origin: 'http://127.0.0.1:3080', 'sec-fetch-site': 'same-site' })
+  check('rejects same-site Fetch-Metadata', sameSite.status === 403, String(sameSite.status))
+
+  const userinfo = await call({ host: 'attacker.test@127.0.0.1:3080' })
+  check('rejects userinfo in Host', userinfo.status === 403, String(userinfo.status))
+
+  const noPort = await call({ host: '127.0.0.1' })
+  check('rejects a Host without the actual listener port', noPort.status === 403, String(noPort.status))
 } finally {
   for (const dispose of effects.reverse()) dispose?.()
   if (previousHome === undefined) delete process.env.DSH_HOME
