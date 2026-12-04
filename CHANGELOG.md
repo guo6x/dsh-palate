@@ -2,6 +2,23 @@
 
 All notable changes to dsh-palate.
 
+## [0.6.3] - 2026-12-04
+
+### Security
+
+- Fence every `/palate/*` route with the DSH Host / Origin / Sec-Fetch-Site contract. A loopback socket alone no longer lets a cross-site page or a DNS-rebinding host read the local taste corpus; same-origin panel requests and local non-browser clients still work.
+
+### Fixed
+
+- Correct the documentation claim that every write requires a training confirmation: only `palate_intake` → `palate_decide` is staged; `palate_add`, `palate_learn`, `palate_seed`, and `palate_feedback` write directly.
+- Remove service names from `dsh.client.inject`; the client module's own `inject = ['slots']` is the actual service declaration.
+- Add the missing uninstall and upgrade instructions.
+- Correct the `engines.node` floor to `^22.13.0 || >=24`: `node:sqlite` is unflagged only from Node 22.13.0, so the previous `>=22` advertised versions that cannot start the plugin.
+
+### Tests
+
+- Add a request-trust regression suite for rebinding Hosts, cross-site requests, and opaque Origins; keep the keyless demo and plugin/client contracts in `pnpm test`.
+
 ## [0.6.2] - 2026-08-30
 
 ### Added

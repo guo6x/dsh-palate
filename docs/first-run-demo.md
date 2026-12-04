@@ -9,7 +9,7 @@ The first check never reads an API key and never makes a network or model call.
 
 ## 1. Run the keyless check
 
-From a checkout of this repository, with Node 22 or newer:
+From a checkout of this repository, with Node 22.13+ or Node 24+:
 
 ```sh
 pnpm install
@@ -86,6 +86,6 @@ The example count changes when `palate_add` runs. Principle effectiveness change
 | No eye button | The Web host has not loaded the client bundle. | Confirm `dsh plugin --profile web list dsh-palate`, restart `dsh web`, then refresh. |
 | Eye button + local counts, but chat auth error | Plugin and local storage are healthy; the selected model lacks a valid credential. | Fix the provider configuration in Harness and retry the chat prompt. |
 | Panel says it cannot read local data | The loopback route is unavailable or the host is still restarting. | Restart `dsh web`, wait for it to be ready, and refresh once. |
-| `pnpm demo` fails before the PASS lines | Checkout/build or Node environment issue. | Confirm Node ≥ 22, run `pnpm install`, and rerun the command. |
+| `pnpm demo` fails before the PASS lines | Checkout/build or Node environment issue. | Confirm Node 22.13+ or 24+, run `pnpm install`, and rerun the command. |
 
 The demo intentionally does not ask for, print, or validate a secret. Keep provider credentials in the Harness profile rather than in this repository.

@@ -61,7 +61,7 @@ async function readRoute(route, url) {
   let status = 0
   let body = ''
   await route.handler(
-    { url, socket: { remoteAddress: '127.0.0.1' } },
+    { url, headers: { host: '127.0.0.1:3080' }, socket: { remoteAddress: '127.0.0.1' } },
     {
       writeHead(code) { status = code },
       end(value = '') { body += value },

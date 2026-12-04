@@ -1,5 +1,5 @@
 /**
- * dsh-palate build: ESM host for Node 22 + ModuleLoader client bundle.
+ * dsh-palate build: ESM host for Node 22.13+/24+ + ModuleLoader client bundle.
  * Mirrors the dsh-pilot build. Zero runtime dependencies (node:sqlite is built in).
  */
 import { build } from 'esbuild'

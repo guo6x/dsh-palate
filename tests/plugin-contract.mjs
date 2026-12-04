@@ -79,12 +79,12 @@ function makeContext() {
   }
 }
 
-async function request(route, url, remoteAddress) {
+async function request(route, url, remoteAddress, requestHeaders = { host: '127.0.0.1:3080' }) {
   let status
   let headers
   let body = ''
   await route.handler(
-    { url, socket: { remoteAddress } },
+    { url, headers: requestHeaders, socket: { remoteAddress } },
     {
       writeHead(code, value) {
         status = code
@@ -106,7 +106,7 @@ const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.me
 const pluginManifest = JSON.parse(readFileSync(new URL('../dsh.plugin.json', import.meta.url), 'utf8'))
 check('package does not require a blocked Git-install lifecycle build', packageJson.scripts?.prepare === undefined)
 check('package ships both loader entrypoints', existsSync(new URL('../lib/index.js', import.meta.url)) && existsSync(new URL('../lib/client.js', import.meta.url)))
-check('package and plugin manifest versions stay aligned', packageJson.version === pluginManifest.version && packageJson.engines?.node === '>=22')
+check('package and plugin manifest versions stay aligned', packageJson.version === pluginManifest.version && packageJson.engines?.node === '^22.13.0 || >=24')
 
 try {
   process.env.DSH_HOME = home

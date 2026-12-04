@@ -8,6 +8,7 @@
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { PalateStore } from './store.js'
+import { isTrustedPluginRequest } from './request-trust.js'
 
 export const name = 'dsh-palate'
 export const inject = ['webServer', 'tools']
@@ -29,6 +30,10 @@ export function apply(ctx) {
         const remote = req.socket.remoteAddress ?? ''
         if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remote)) {
           sendJson(res, 403, { error: 'loopback only' })
+          return
+        }
+        if (!isTrustedPluginRequest(req, { bindHost: webServer.host, protocol: webServer.protocol })) {
+          sendJson(res, 403, { error: 'forbidden' })
           return
         }
         const suffix = new URL(req.url ?? '/', 'http://x').pathname.slice('/palate'.length) || '/'
