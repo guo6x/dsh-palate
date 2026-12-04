@@ -12,7 +12,7 @@ Taste is not a gift — it's **pattern recognition built from exposure**. See en
 
 1. **Observe** — inspect a screenshot, URL, or design and name concrete visual evidence
 2. **Stage** — turn that analysis into examples and principles that wait in a reviewable candidate queue
-3. **Confirm** — only an explicit accept/reject decision changes the corpus; rejected ideas stay visible without changing taste
+3. **Confirm** — staged training candidates enter the corpus only after an explicit accept/reject decision; rejected ideas stay visible without changing taste. Direct writes through `palate_add`, `palate_learn`, and `palate_seed` are separate, immediate actions.
 4. **Review** — critique a new design against the accumulated taste, not a generic checklist
 5. **Calibrate** — record which recommendations actually helped; only confirmed helpful principles gain evidence, so the palate compounds honestly
 
@@ -22,7 +22,7 @@ Taste is not a gift — it's **pattern recognition built from exposure**. See en
 |---|---|
 | `palate_intake` | Stage a structured visual analysis as **pending** example/principle candidates; it never changes taste by itself |
 | `palate_candidates` | Inspect pending, accepted, or rejected visual-training candidates and their source sessions |
-| `palate_decide` | Apply the user’s explicit accept/reject decision; this is the only candidate-to-palate mutation path |
+| `palate_decide` | Apply the user’s explicit accept/reject decision; this is the only training-candidate mutation path |
 | `palate_review` | Assemble the accumulated taste (principles + relevant past examples) as context, so the agent critiques grounded in *learned* judgment |
 | `palate_feedback` | Use a `review_id` to record whether a critique helped and which principles were accepted or rejected; only accepted principles gain evidence |
 | `palate_add` | Feed an example (`good`/`bad`/`note` + reason + tags) into the corpus — grows the palate |
@@ -87,7 +87,8 @@ palate_review (a design) ──▶ review_id + learned evidence ──▶ agent 
         └── palate_feedback (accept/reject + why) ──▶ effectiveness + accepted-principle evidence ─┘
 ```
 
-- **Storage**: `node:sqlite` (built into Node ≥ 22) at `$DSH_HOME/palate/`, plus human-readable `taste.md` / `principles.md` / `feedback.md` / `training.md` mirrors. Zero runtime dependencies.
+- **Storage**: `node:sqlite` at `$DSH_HOME/palate/`, plus human-readable `taste.md` / `principles.md` / `feedback.md` / `training.md` mirrors. Zero runtime dependencies. `node:sqlite` is available without a flag from Node 22.13.0 (and in Node 24+); earlier 22.x releases either lack the module or require `--experimental-sqlite`.
+- **Local API**: `/palate/*` endpoints are read-only and accept only same-origin loopback requests (Host / Origin / Sec-Fetch-Site fence), so a cross-site page or DNS-rebinding host cannot read the taste corpus.
 - **Retrieval**: a review ranks examples against the current description using local words, tags, and Chinese word fragments; when no precedent is relevant, it leaves the evidence empty instead of padding with recent entries.
 - **Feedback loop**: every `palate_review` snapshots its evidence; `palate_feedback` records the outcome, while `feedback.md` and the panel show actual acceptance/rejection data.
 - **The panel**: a draggable overlay shows examples studied, principles distilled, the visual-training queue, recent review subjects, the exact example refs cited by each review, and recent judgments.
@@ -95,7 +96,7 @@ palate_review (a design) ──▶ review_id + learned evidence ──▶ agent 
 
 ## Honest framing
 
-This is **accumulated retrieval + codified principles + explicit decisions and feedback**, not model fine-tuning. The plugin supplies learned taste as context; *the model* renders the critique. `palate_intake` does not count as learning: only a user-confirmed `palate_decide` adds a candidate, and only a user/agent-confirmed `palate_feedback` adds effectiveness evidence. That keeps judgment auditable through `taste.md`, `principles.md`, `feedback.md`, and `training.md` without retraining anything.
+This is **accumulated retrieval + codified principles + explicit decisions and feedback**, not model fine-tuning. The plugin supplies learned taste as context; *the model* renders the critique. `palate_intake` does not count as learning: only a user-confirmed `palate_decide` adds a staged candidate, and only a user/agent-confirmed `palate_feedback` adds effectiveness evidence. `palate_add`, `palate_learn`, and `palate_seed` are direct corpus writes and are not staged for confirmation. That keeps judgment auditable through `taste.md`, `principles.md`, `feedback.md`, and `training.md` without retraining anything.
 
 ## Install — copy, paste, confirm
 
@@ -106,9 +107,28 @@ dsh plugin --profile web add github:guo6x/dsh-palate
 
 Restart a running `dsh web` process, then refresh the page. **Installation is complete when a 👁️ button appears at the bottom of the sidebar.** Click it to see the starter palate, its principles, feedback history, and any staged training candidates.
 
-Requirements: the DeepSeek Harness web profile and Node ≥ 22. The plugin itself uses only local SQLite storage — it does not need an account, API key, or embedding service. The natural-language chat demo still uses the model configured in Harness, so that provider must have a valid credential.
+Requirements: the DeepSeek Harness web profile and Node **22.13+ or 24+**. The plugin itself uses only local SQLite storage — it does not need an account, API key, or embedding service. The natural-language chat demo still uses the model configured in Harness, so that provider must have a valid credential.
 
 Developing from a checkout instead? Run `dsh plugin --profile web add .` from the repository directory. The repository commits the `lib/` entrypoints, so GitHub and path installs can start immediately without running an install-time build script.
+
+## Uninstall
+
+```sh
+dsh plugin --profile web remove dsh-palate
+```
+
+Restart `dsh web`. The local taste database and Markdown mirrors under `$DSH_HOME/palate/` are user data and are left in place; delete that directory yourself if you want a clean slate.
+
+## Upgrade
+
+Reinstalling is the reliable way to move to a newer GitHub commit; an unpinned Git dependency can otherwise keep an older resolution:
+
+```sh
+dsh plugin --profile web remove dsh-palate
+dsh plugin --profile web add github:guo6x/dsh-palate
+```
+
+Restart `dsh web` afterwards. The palate in `$DSH_HOME/palate/` is preserved; only the plugin files are replaced, and store migrations are additive.
 
 ## First-run proof in 60 seconds
 

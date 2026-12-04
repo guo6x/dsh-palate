@@ -12,7 +12,7 @@
 
 1. **观察** —— 看截图、URL 或设计稿，写下可核对的视觉证据
 2. **暂存** —— 把分析变成可审阅的案例/原则候选，而不是直接写入品味库
-3. **确认** —— 只有明确的接纳/拒绝决定才会改变语料；被拒绝的想法仍保留，不会污染品味
+3. **确认** —— 只有明确的接纳/拒绝决定才会让**训练候选**进入语料；被拒绝的想法仍保留，不会污染品味。经 `palate_add`、`palate_learn`、`palate_seed` 的直接写入是独立、立即生效的操作，不进入候选确认队列。
 4. **评审** —— 拿积累下来的品味去评新设计，而不是套通用清单
 5. **校正** —— 评审后记录哪些建议真有用；只强化被确认有效的原则，品味才会复利滚起来
 
@@ -22,7 +22,7 @@
 |---|---|
 | `palate_intake` | 暂存结构化视觉分析，生成**待确认**的案例/原则候选；它本身绝不改变品味 |
 | `palate_candidates` | 查看待确认、已接纳、已拒绝的训练候选及其来源会话 |
-| `palate_decide` | 执行用户明确的接纳/拒绝决定；这是候选真正进入品味库的唯一入口 |
+| `palate_decide` | 执行用户明确的接纳/拒绝决定；这是训练候选真正进入品味库的唯一入口 |
 | `palate_review` | 把积累的品味（原则 + 相关过往例子）组装成上下文，让 agent 基于*学到的*判断做评审 |
 | `palate_feedback` | 用 `review_id` 记录用户是否觉得评审有用、哪些原则被采纳或拒绝；只强化被采纳的原则 |
 | `palate_add` | 喂一个例子（好/坏/备注 + 原因 + 标签）进语料库——品味长大 |
@@ -87,7 +87,8 @@ palate_review（一个设计）──▶ review_id + 已学证据 ──▶ agen
         └── palate_feedback（采纳/拒绝 + 原因）──▶ 有效性统计 + 强化被采纳原则 ─┘
 ```
 
-- **存储**：`node:sqlite`（Node ≥ 22 内置），存 `$DSH_HOME/palate/`，外加人可读的 `taste.md` / `principles.md` / `feedback.md` / `training.md` 镜像。零运行时依赖。
+- **存储**：`node:sqlite`，存 `$DSH_HOME/palate/`，外加人可读的 `taste.md` / `principles.md` / `feedback.md` / `training.md` 镜像。零运行时依赖。`node:sqlite` 从 Node 22.13.0 起无需 flag 即可使用（Node 24+ 同样可用）；更早的 22.x 要么没有该模块，要么需要 `--experimental-sqlite`。
+- **本地接口**：`/palate/*` 只读，且只接受同源回环请求（Host / Origin / Sec-Fetch-Site 校验），跨站页面或 DNS rebinding 域名无法读取品味库。
 - **检索**：评审时按当前设计描述中的词、标签与中文词组对案例排序；没有足够相关的先例时，会明确留空而不是拿最新案例凑数。
 - **反馈闭环**：每次 `palate_review` 会保留当时的原则和案例快照；`palate_feedback` 记录结果，`feedback.md` 镜像与面板展示真实采纳/拒绝情况。
 - **面板**：可拖拽浮窗展示成长故事——学了多少例子、提炼了多少原则、视觉训练候选队列、最近评审主题、每次评审实际引用的案例，以及最近的判断。
@@ -95,7 +96,7 @@ palate_review（一个设计）──▶ review_id + 已学证据 ──▶ agen
 
 ## 说实话
 
-这是**积累式检索 + 编码原则 + 显式决定与反馈**，不是模型微调。插件提供学到的品味当上下文，*模型*来写真正的评审；`palate_intake` 不等于学习：只有用户确认后调用 `palate_decide` 才会接纳候选，只有用户/agent 用 `palate_feedback` 明确确认后，原则才获得额外有效性证据。这让判断保持可审计（你能直接读 `taste.md`、`principles.md`、`feedback.md` 和 `training.md`），不用重训任何东西。
+这是**积累式检索 + 编码原则 + 显式决定与反馈**，不是模型微调。插件提供学到的品味当上下文，*模型*来写真正的评审；`palate_intake` 不等于学习：只有用户确认后调用 `palate_decide` 才会接纳候选，只有用户/agent 用 `palate_feedback` 明确确认后，原则才获得额外有效性证据。`palate_add`、`palate_learn`、`palate_seed` 是直接写库，不经过候选确认。这让判断保持可审计（你能直接读 `taste.md`、`principles.md`、`feedback.md` 和 `training.md`），不用重训任何东西。
 
 ## 安装——复制、粘贴、验收
 
@@ -106,9 +107,28 @@ dsh plugin --profile web add github:guo6x/dsh-palate
 
 如果 `dsh web` 正在运行，重启它再刷新页面。**当侧边栏底部出现 👁️ 按钮时，安装就完成了。**点开即可看到起始品味、原则、反馈历史和已暂存的训练候选。
 
-要求：DSH web profile、Node ≥ 22。插件本身只用本地 SQLite 存储，不需要账号、API key 或 embedding 服务；但下面的自然语言聊天演示会使用 Harness 当前配置的模型，因此该模型提供方必须有有效凭据。
+要求：DSH web profile、Node **22.13+ 或 24+**。插件本身只用本地 SQLite 存储，不需要账号、API key 或 embedding 服务；但下面的自然语言聊天演示会使用 Harness 当前配置的模型，因此该模型提供方必须有有效凭据。
 
 从本地 checkout 开发？在仓库目录执行 `dsh plugin --profile web add .`。仓库提交了 `lib/` 构建产物，GitHub 安装和本地路径安装都可以直接启动，不需要在安装时执行构建脚本。
+
+## 卸载
+
+```sh
+dsh plugin --profile web remove dsh-palate
+```
+
+重启 `dsh web`。`$DSH_HOME/palate/` 下的本地品味数据库和 Markdown 镜像属于用户数据，会保留下来；想彻底清空可自行删除该目录。
+
+## 升级
+
+要可靠地换到更新的 GitHub 提交，建议重装；未固定的 Git 依赖可能继续沿用旧解析：
+
+```sh
+dsh plugin --profile web remove dsh-palate
+dsh plugin --profile web add github:guo6x/dsh-palate
+```
+
+完成后重启 `dsh web`。`$DSH_HOME/palate/` 中的品味库会保留，只替换插件文件；存储迁移是增量的。
 
 ## 60 秒确认第一次安装真的生效
 

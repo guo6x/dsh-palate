@@ -9,7 +9,7 @@
 
 ## 1. 运行无密钥检查
 
-在本仓库 checkout 根目录执行，要求 Node 22 或更新版本：
+在本仓库 checkout 根目录执行，要求 Node 22.13+ 或 Node 24+：
 
 ```sh
 pnpm install
@@ -86,6 +86,6 @@ dsh web
 | 看不到眼睛按钮 | Web 宿主还没有加载 client bundle。 | 确认 `dsh plugin --profile web list dsh-palate`，重启 `dsh web`，再刷新。 |
 | 有眼睛按钮和本地计数，但对话鉴权失败 | 插件和本地存储正常；当前模型没有有效凭据。 | 修好 Harness 提供方配置后重试提示词。 |
 | 面板提示读不到本地数据 | loopback 路由不可用，或宿主仍在重启。 | 重启 `dsh web`，等它就绪后刷新一次。 |
-| `pnpm demo` 在 PASS 之前失败 | checkout、构建或 Node 环境问题。 | 确认 Node ≥ 22，执行 `pnpm install` 后重试。 |
+| `pnpm demo` 在 PASS 之前失败 | checkout、构建或 Node 环境问题。 | 确认 Node 22.13+ 或 24+，执行 `pnpm install` 后重试。 |
 
 这个 demo 不会索取、打印或验证任何密钥。提供方凭据应保存在 Harness profile 中，不要写进仓库。
